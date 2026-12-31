@@ -17,7 +17,7 @@ label{display:block;font-size:.85rem;opacity:.85;margin-top:6px}
 .n{font-size:1.4rem;font-weight:700;color:#5eead4}
 small{opacity:.65;display:block}.w{color:#fbbf24}
 nav{position:fixed;bottom:0;right:0;left:0;display:flex;gap:4px;padding:8px;background:#07131aee}
-nav button{background:none;color:#9bb}nav button.on{background:#ffffff18;color:#5eead4}
+nav button{background:none;color:#9bb;font-size:.8rem;padding:10px 2px}nav button.on{background:#ffffff18;color:#5eead4}
 </style></head><body>
 <h1>عيادة العافية الطبية</h1><div id="cam"></div><main id="m"></main><nav id="nav"></nav>
 <script>
@@ -61,7 +61,7 @@ function alerts(){const soon=new Date(Date.now()+30*864e5).toISOString().slice(0
  D.p.forEach(p=>{const n=esc(p.n);
   if(p.q<=0)l.push(row(n,'<span class="w">نفد من المخزون</span>'));else if(p.q<=5)l.push(row(n,'<span class="w">متبقي '+p.q+' فقط</span>'));
   if(p.q>0&&p.exp<=soon)l.push(row(n,'<span class="w">'+(p.exp<today()?'منتهي الصلاحية':'ينتهي '+p.exp)+'</span>'))});
- return l.length?card('تنبيهات ('+l.length+')',l.join('')):''}
+ return l}
 const bars=a=>{const m=Math.max(1,...a.map(x=>x[1]));return a.map(([n,v,t])=>`<div class="r" style="display:block">${row(esc(n),t||v).replace('class="r"','style="display:flex;justify-content:space-between"')}<div style="height:10px;border-radius:6px;background:#5eead4;width:${Math.max(0,v)/m*100}%"></div></div>`).join('')};
 function add(code){
  const p=find(code.trim());
@@ -105,7 +105,7 @@ function restore(f){f.text().then(t=>{const x=JSON.parse(t);if(!x.p||!x.inv||!x.
 
 const V=[
 ()=>{const t=cart.reduce((s,i)=>s+i.q*i.price,0);
- return alerts()+`<div class="c"><button onclick="scan('sale')">مسح متواصل</button>
+ return `<div class="c"><button onclick="scan('sale')">مسح متواصل</button>
  <input list="l" placeholder="أو اكتب الباركود ثم اضغط تم" onchange="add(gs1(this.value))"><datalist id="l">${D.p.map(p=>`<option value="${esc(p.b)}">${esc(p.n)}</option>`).join('')}</datalist></div>`
  +`<div class="c"><label>اسم المريض<input value="${esc(pat)}" oninput="pat=this.value"></label><label>رقم الهاتف<input type="tel" value="${esc(tel)}" oninput="tel=this.value"></label></div>`
  +card('الفاتورة',cart.map((i,k)=>`<div class="r"><span>${esc(find(i.b).n)}</span></div><div class="g"><label>الكمية<input type="number" value="${i.q}" onchange="qty(${k},this.value)"></label><label>السعر<input type="number" value="${i.price}" onchange="cart[${k}].price=+this.value;show()"></label></div>`).join('')+(cart.length?`<p class="n">${money(t)}</p><button onclick="sell()">حفظ الفاتورة</button>`:''))},
@@ -122,8 +122,9 @@ const V=[
  +(per=='d'?'':card('المبيعات حسب اليوم',bars(Object.entries(days).sort().map(([d,[t,g]])=>[d,t,money(t)+'، الربح '+money(g)]))))
  +card('الفواتير',inv.map(v=>row(`${v.d} ${new Date(v.id).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'})}<small>${esc([v.pat,v.tel].filter(Boolean).join('، '))}</small><small>${v.items.map(i=>esc(i.n)+' × '+i.q).join('، ')}</small>`,`${money(v.items.reduce((s,i)=>s+i.q*i.price,0))}<br><button class="s" onclick="undo(${v.id})">إلغاء</button>`)).join(''))},
 ()=>card('مستحقات الشركات',Object.entries(dues()).map(([n,x],k)=>row(`${esc(n)}<small>من المبيعات ${money(x.due)}</small><small>المدفوع ${money(x.paid)}</small>`,`<b>المتبقي ${money(x.due-x.paid)}</b><br><button class="s" onclick="pay(${k})">تسجيل دفعة</button>`)).join(''))
- +`<div class="c"><h2>النسخ الاحتياطي</h2><button onclick="backup()">تنزيل نسخة</button><label>استعادة نسخة<input type="file" accept=".json" onchange="restore(this.files[0])"></label></div>`
+ +`<div class="c"><h2>النسخ الاحتياطي</h2><button onclick="backup()">تنزيل نسخة</button><label>استعادة نسخة<input type="file" accept=".json" onchange="restore(this.files[0])"></label></div>`,
+()=>card('التنبيهات',alerts().join('')||'<small>لا توجد تنبيهات</small>')
 ];
-function show(){$('m').innerHTML=V[tab]();$('nav').innerHTML=['البيع','المخزون','التقرير','الشركات'].map((n,i)=>`<button class="${i==tab?'on':''}" onclick="stop();tab=${i};show()">${n}</button>`).join('')}
+function show(){const n=alerts().length;$('m').innerHTML=V[tab]();$('nav').innerHTML=['البيع','المخزون','التقرير','الشركات','التنبيهات'+(n?' ('+n+')':'')].map((n,i)=>`<button class="${i==tab?'on':''}" onclick="stop();tab=${i};show()">${n}</button>`).join('')}
 day=today();show();
 </script></body></html>
