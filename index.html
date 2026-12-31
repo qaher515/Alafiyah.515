@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>عيادة العافية الطبية</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 85% 0,#12443f,transparent 45%),#07131a;background-attachment:fixed;color:#e8f4f2;font:16px system-ui,sans-serif;padding:14px 14px 90px}
+h1{font-size:1.15rem}h2{font-size:1rem;margin:0 0 8px}
+.c{background:#ffffff0f;border:1px solid #ffffff22;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:18px;padding:14px;margin-bottom:12px}
+input,button,textarea{font:inherit;color:inherit;border-radius:12px;border:1px solid #ffffff2b;background:#0006;padding:10px;width:100%;margin-top:6px}
+button{background:#5eead4;color:#042f2a;border:0;font-weight:700}
+button.s{background:#ffffff14;color:inherit;width:auto;padding:6px 12px}
+label{display:block;font-size:.85rem;opacity:.85;margin-top:6px}
+.r{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #ffffff14}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.n{font-size:1.4rem;font-weight:700;color:#5eead4}
+small{opacity:.65;display:block}.w{color:#fbbf24}
+nav{position:fixed;bottom:0;right:0;left:0;display:flex;gap:4px;padding:8px;background:#07131aee}
+nav button{background:none;color:#9bb}nav button.on{background:#ffffff18;color:#5eead4}
+</style></head><body>
+<h1>عيادة العافية الطبية</h1><main id="m"></main><nav id="nav"></nav>
+<script>
+const KEY='afiya1',$=i=>document.getElementById(i);
+let D={p:[],inv:[],pay:[]},cart=[],tab=0,cam=null,day,per='d';
+try{D=JSON.parse(localStorage.getItem(KEY))||D}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){alert('تعذر الحفظ! خذ نسخة احتياطية')}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const range=()=>{const a=new Date(day+'T00:00:00Z'),b=new Date(a);
+ if(per=='w'){a.setUTCDate(a.getUTCDate()-(a.getUTCDay()+1)%7);b.setTime(+a+6*864e5)}
+ if(per=='m'){a.setUTCDate(1);b.setUTCMonth(b.getUTCMonth()+1,0)}
+ return[a,b].map(x=>x.toISOString().slice(0,10))};
+const money=n=>(+n.toFixed(2)).toLocaleString('en')+' ريال';
+const find=b=>D.p.find(p=>p.b===b);
+const row=(a,b)=>`<div class="r"><span>${a}</span><span>${b}</span></div>`;
+const card=(t,h)=>`<div class="c"><h2>${t}</h2>${h||'<small>لا توجد بيانات بعد</small>'}</div>`;
+const inp=(id,l,type='text',v='')=>`<label>${l}<input id="${id}" type="${type}" value="${esc(v)}" ${type=='number'?'min="0" step="any" inputmode="decimal"':''}></label>`;
+
+function scan(target){
+ if(cam)return stop();
+ if(!window.Html5Qrcode)return alert('الماسح يحتاج إلى اتصال بالإنترنت');
+ $('cam').innerHTML='<div id="rd"></div>';
+ cam=new Html5Qrcode('rd');
+ cam.start({facingMode:'environment'},{fps:10,qrbox:{width:250,height:130}},code=>{stop();if(target=='sale')add(code);else{$('b').value=code;const p=find(code);if(p)edit(code)}})
+ .catch(()=>{cam=null;alert('تعذر فتح الكاميرا. اسمح بالوصول إليها أو اكتب الباركود يدوياً')});
+}
+function stop(){const c=cam;cam=null;if(c)c.stop().then(()=>$('cam')&&($('cam').innerHTML='')).catch(()=>{})}
+
+function add(code){
+ const p=find(code.trim());
+ if(!p)return alert('الصنف غير موجود، أضفه من المخزون');
+ if(p.exp&&p.exp<today())return alert('هذا الصنف منتهي الصلاحية');
+ const i=cart.find(x=>x.b==p.b);
+ if((i?i.q:0)+1>p.q)return alert('الكمية المتوفرة لا تكفي');
+ i?i.q++:cart.push({b:p.b,q:1,price:p.sell});show();
+}
+function qty(k,v){const i=cart[k];v=Math.floor(+v);if(v<=0)cart.splice(k,1);else i.q=Math.min(v,find(i.b).q);show()}
+function sell(){
+ for(const i of cart){const p=find(i.b);if(!(i.price>=p.min))return alert(p.n+': أقل سعر مسموح '+money(p.min))}
+ const items=cart.map(i=>{const p=find(i.b);p.q-=i.q;p.sold+=i.q;return{b:p.b,n:p.n,co:p.co,q:i.q,price:i.price,buy:p.buy}});
+ D.inv.push({id:Date.now(),d:today(),items});cart=[];save();show();alert('تم حفظ الفاتورة');
+}
+function undo(id){
+ if(!confirm('إلغاء الفاتورة وإرجاع الكميات؟'))return;
+ const v=D.inv.find(x=>x.id==id);
+ v.items.forEach(i=>{const p=find(i.b);if(p){p.q+=i.q;p.sold-=i.q}});
+ D.inv=D.inv.filter(x=>x!=v);save();show();
+}
+const F=[['b','الباركود'],['n','الاسم'],['q','الكمية المتوفرة','number'],['co','الشركة'],['exp','تاريخ الانتهاء','date'],['buy','سعر الشراء','number'],['sell','سعر البيع','number'],['min','الحد الأدنى لسعر البيع','number']];
+function edit(b){const p=find(b);F.forEach(f=>$(f[0]).value=p[f[0]]);scrollTo(0,0)}
+function put(){
+ const o={};for(const [k,l,t] of F){const v=$(k).value.trim();if(!v)return alert('أدخل: '+l);o[k]=t=='number'?+v:v;if(o[k]<0)return alert('لا يُقبل رقم سالب')}
+ if(o.min>o.sell)return alert('الحد الأدنى أكبر من سعر البيع');
+ const p=find(o.b);p?Object.assign(p,o):D.p.push({...o,sold:0});save();show();
+}
+function pay(k){
+ const c=Object.keys(dues())[k],a=+prompt('المبلغ المدفوع لشركة '+c);
+ if(a>0){D.pay.push({co:c,a,d:today()});save();show()}
+}
+function dues(){
+ const r={},g=c=>r[c]=r[c]||{due:0,paid:0};
+ D.p.forEach(p=>g(p.co));
+ D.inv.forEach(v=>v.items.forEach(i=>g(i.co).due+=i.q*i.buy));
+ D.pay.forEach(x=>g(x.co).paid+=x.a);return r;
+}
+function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='afiya-'+today()+'.json';a.click()}
+function restore(f){f.text().then(t=>{const x=JSON.parse(t);if(!x.p||!x.inv||!x.pay)throw 0;if(confirm('استبدال كل البيانات الحالية؟')){D=x;cart=[];save();show()}}).catch(()=>alert('ملف غير صالح'))}
+
+const V=[
+()=>{const t=cart.reduce((s,i)=>s+i.q*i.price,0);
+ return `<div class="c"><button onclick="scan('sale')">مسح الباركود</button><div id="cam"></div>
+ <input list="l" placeholder="أو اكتب الباركود ثم اضغط تم" onchange="add(this.value)"><datalist id="l">${D.p.map(p=>`<option value="${esc(p.b)}">${esc(p.n)}</option>`).join('')}</datalist></div>`
+ +card('الفاتورة',cart.map((i,k)=>`<div class="r"><span>${esc(find(i.b).n)}</span></div><div class="g"><label>الكمية<input type="number" value="${i.q}" onchange="qty(${k},this.value)"></label><label>السعر<input type="number" value="${i.price}" onchange="cart[${k}].price=+this.value;show()"></label></div>`).join('')+(cart.length?`<p class="n">${money(t)}</p><button onclick="sell()">حفظ الفاتورة</button>`:''))},
+()=>`<div class="c"><h2>إضافة أو تعديل صنف</h2><button class="s" onclick="scan('stock')">مسح الباركود</button><div id="cam"></div>${F.map(f=>inp(f[0],f[1],f[2])).join('')}<button onclick="put()">حفظ الصنف</button></div>`
+ +card('المخزون',D.p.map((p,k)=>row(`${esc(p.n)}<small>${esc(p.co)}، شراء ${money(p.buy)}</small><small class="${p.exp<today()?'w':''}">ينتهي ${p.exp}</small>`,`<span class="${p.q<5?'w':''}">متوفر ${p.q}</span><small>مباع ${p.sold}</small><button class="s" onclick="edit(D.p[${k}].b)">تعديل</button>`)).join('')),
+()=>{const[from,to]=range(),inv=D.inv.filter(v=>v.d>=from&&v.d<=to),days={},it=inv.flatMap(v=>v.items),sum=f=>it.reduce((s,i)=>s+f(i),0),top={},co={};
+ it.forEach(i=>{top[i.n]=(top[i.n]||0)+i.q;co[i.co]=(co[i.co]||0)+i.q*i.buy});
+ inv.forEach(v=>days[v.d]=days[v.d]||[0,0]);
+ inv.forEach(v=>v.items.forEach(i=>{days[v.d][0]+=i.q*i.price;days[v.d][1]+=i.q*(i.price-i.buy)}));
+ return `<div class="g" style="grid-template-columns:repeat(3,1fr)">${[['d','يومي'],['w','أسبوعي'],['m','شهري']].map(([k,l])=>`<button class="${per==k?'':'s'}" style="width:100%" onclick="per='${k}';show()">${l}</button>`).join('')}</div><input type="date" value="${day}" onchange="day=this.value||today();show()"><p>${per=='d'?from:'من '+from+' إلى '+to}</p>
+ <div class="g"><div class="c">المبيعات<div class="n">${money(sum(i=>i.q*i.price))}</div></div><div class="c">إجمالي الربح<div class="n">${money(sum(i=>i.q*(i.price-i.buy)))}</div></div></div>`
+ +card('الأكثر مبيعاً',Object.entries(top).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([n,q])=>row(esc(n),q)).join(''))
+ +card('مستحق الشركات من مبيعات الفترة',Object.entries(co).map(([n,a])=>row(esc(n),money(a))).join(''))
+ +(per=='d'?'':card('المبيعات حسب اليوم',Object.entries(days).sort().map(([d,[t,g]])=>row(d,`${money(t)}<small>الربح ${money(g)}</small>`)).join('')))
+ +card('الفواتير',inv.map(v=>row(`${v.d} ${new Date(v.id).toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'})}<small>${v.items.map(i=>esc(i.n)+' × '+i.q).join('، ')}</small>`,`${money(v.items.reduce((s,i)=>s+i.q*i.price,0))}<br><button class="s" onclick="undo(${v.id})">إلغاء</button>`)).join(''))},
+()=>card('مستحقات الشركات',Object.entries(dues()).map(([n,x],k)=>row(`${esc(n)}<small>من المبيعات ${money(x.due)}</small><small>المدفوع ${money(x.paid)}</small>`,`<b>المتبقي ${money(x.due-x.paid)}</b><br><button class="s" onclick="pay(${k})">تسجيل دفعة</button>`)).join(''))
+ +`<div class="c"><h2>النسخ الاحتياطي</h2><button onclick="backup()">تنزيل نسخة</button><label>استعادة نسخة<input type="file" accept=".json" onchange="restore(this.files[0])"></label></div>`
+];
+function show(){stop();$('m').innerHTML=V[tab]();$('nav').innerHTML=['البيع','المخزون','التقرير','الشركات'].map((n,i)=>`<button class="${i==tab?'on':''}" onclick="tab=${i};show()">${n}</button>`).join('')}
+day=today();show();
+</script></body></html>
